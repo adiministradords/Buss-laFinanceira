@@ -1,10 +1,9 @@
-import {env} from 'cloudflare:workers';
 import {createClient} from '@supabase/supabase-js';
 import {parseAuthConfig} from './auth-config';
 
 export const privateHeaders={'Cache-Control':'private, no-store','Vary':'Authorization'};
 export const json=(data:unknown,status=200)=>Response.json(data,{status,headers:privateHeaders});
-export function serverAuthConfig(){return parseAuthConfig(env as unknown as Record<string,unknown>)}
+export function serverAuthConfig(){return parseAuthConfig(process.env)}
 export class CloudHttpError extends Error {status:number;constructor(message:string,status=400){super(message);this.status=status}}
 /** Per-request client: the caller's JWT is always subject to Postgres and Storage RLS. */
 export async function cloudIdentity(request:Request,mutation=false) {
