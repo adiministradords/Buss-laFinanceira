@@ -1,0 +1,4 @@
+export const MAX_AVATAR_BYTES=5*1024*1024;
+export const AVATAR_TYPES=['image/jpeg','image/png','image/webp'];
+export function detectImageType(bytes:Uint8Array):string|null{if(bytes.length>=12&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255)return 'image/jpeg';if(bytes.length>=24&&bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71&&bytes[4]===13&&bytes[5]===10&&bytes[6]===26&&bytes[7]===10)return 'image/png';if(bytes.length>=16&&String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP')return 'image/webp';return null}
+export function validateAvatarFile(bytes:Uint8Array,type:string,size:number){if(size>MAX_AVATAR_BYTES)throw new Error('A imagem selecionada ultrapassa o limite de 5 MB. Escolha uma imagem menor.');if(!size||!AVATAR_TYPES.includes(type)||detectImageType(bytes)!==type)throw new Error('Selecione uma imagem JPG, PNG ou WEBP válida.');}

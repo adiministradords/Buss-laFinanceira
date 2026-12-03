@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {movementSchema,realDate,toCents,summary,today} from '../lib/financial-rules.ts';
+import {futureValue,installment,equivalentRate,simulate,calcKey,initialCalc} from '../lib/calculations.ts';
+import {compoundCents,formatCents,displayDecimal} from '../lib/decimal-arithmetic.ts';
+import {boundedBody} from '../lib/request-body.ts';
+const close=(a,b)=>assert(Math.abs(a-b)<1e-7,`${a} ≠ ${b}`);
+assert(realDate('2024-02-29'));assert(!realDate('2025-02-29'));assert(!realDate('2026-02-30'));assert(!realDate('2026-99-99'));
+const base={id:crypto.randomUUID(),description:'Teste',amount:10000,type:'income',category:'Vendas',date:'2026-01-02',due:'2026-01-02',paidDate:'2026-01-02',status:'paid',payment:'Pix',kind:'variable',notes:''};
+const row=movementSchema.parse(base);assert.equal(row.nature,'operating');
+for(const bad of [{amount:0},{amount:NaN},{amount:Infinity},{amount:1.5},{date:'2026-02-30'},{paidDate:'2100-01-01'},{status:'pending'},{category:'<script>'},{id:'invalid'}])assert(!movementSchema.safeParse({...base,...bad}).success,JSON.stringify(bad));
+const pending=movementSchema.parse({...base,id:crypto.randomUUID(),type:'expense',amount:2000,status:'pending',paidDate:undefined,due:'2027-01-01'});
+const s=summary([row,{...row,id:crypto.randomUUID(),amount:4000,type:'expense'},{...row,id:crypto.randomUUID(),amount:50000,nature:'capital'},{...row,id:crypto.randomUUID(),amount:10000,nature:'financing'},pending],1000,'2026-01','2026-10-23');
+assert.deepEqual([s.income,s.expense,s.balance,s.forecast],[10000,6000,67000,65000]);
+assert.equal(toCents('0,29'),29);assert.throws(()=>toCents('1.005'));assert.throws(()=>toCents('Infinity'));
+close(futureValue(1000,1,12),1126.82503013197);close(installment(10000,1,12),888.4878867834);close(installment(1000,0,10),100);close(equivalentRate(1,'annual'),12.682503013197);close(equivalentRate(equivalentRate(1,'annual'),'monthly'),1);
+assert.throws(()=>futureValue(1000,100,1200));assert.throws(()=>installment(1000,-1,12));assert.throws(()=>installment(1000,1,0));
+assert.equal(simulate('price',{cost:'80',variable:'0',tax:'0',margin:'20'}),100);assert.equal(simulate('break',{fixed:'100',price:'10',variable:'4'}),17);assert.throws(()=>simulate('price',{cost:'1',variable:'0',tax:'50',margin:'50'}));assert.throws(()=>simulate('goal',{target:'10',initial:'0',months:'1.5'}));assert.throws(()=>simulate('price',{cost:'Infinity',variable:'0',tax:'0',margin:'0'}));
+const run=(keys)=>keys.reduce(calcKey,{...initialCalc});assert.equal(run(['0','.','1','+','0','.','2','=']).display,'0.3');assert.equal(run(['2','0','0','+','1','0','%','=']).display,'220');assert.match(run(['8','/','0','=']).error,/zero/);assert.equal(run(['5','M+','AC','MR']).display,'5');assert.equal(run(['8','/','0','=','AC','2']).error,'');
+for (const type of ['income','expense']) {
+  assert(movementSchema.safeParse({...base,type,description:'a'.repeat(200)}).success);
+  assert(!movementSchema.safeParse({...base,type,description:'a'.repeat(201)}).success);
+}
+assert.equal(run([... '5555555*5555555=']).display,'30864191358025');
+const huge = '9'.repeat(400);
+const square = String(BigInt(huge) ** 2n);
+assert.equal(run([...huge,'*',...huge,'=']).display,square);
+assert.equal(run([...huge,'M+','AC','2','+','MR','=']).display,String(BigInt(huge)+2n));
+assert.equal(run([...huge,'+','1','0','%','=']).display,String(BigInt(huge)*11n/10n)+'.9');
+assert.equal(run(['1','/',...String(2n**200n),'=']).display,'0.'+String(5n**200n).padStart(200,'0'));
+assert.equal(run([... '1/3=']).display,'0.'+'3'.repeat(32));
+assert.equal(displayDecimal('-0.050'),'-0,050');
+assert.equal(compoundCents('1000','100',1200),100000n*2n**1200n);
+assert.equal(formatCents(compoundCents('1000','1',12)),'R$ 1.126,83');
+assert.equal((await boundedBody(new Request('https://test.local',{method:'POST',body:'abc'}),3)).length,3);
+await assert.rejects(()=>boundedBody(new Request('https://test.local',{method:'POST',body:new ReadableStream({start(c){c.enqueue(new Uint8Array(12001));c.close()}}),duplex:'half'}),12000),/BODY_LIMIT/);
+console.log('PASS: dates, money, financial classification, cash/competence, compound interest, Price, zero rate, equivalent rates, simulations, calculator, memory, division by zero and streamed request limits.');

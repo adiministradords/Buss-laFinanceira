@@ -1,0 +1,13 @@
+{
+  "project_id": "lbbpxuhojzzoajoijyvm",
+  "project_name": "BússulaFinanceira",
+  "migration": {"version": "20261027194110", "name": "bussola_auth_and_private_ledger", "applied": true},
+  "security_advisories": 0,
+  "performance_advisories": 0,
+  "live_rls_test": "passed; rolled back; zero remaining fixtures",
+  "anonymous_profile_access": "denied (HTTP 401)",
+  "email_provider_enabled": true,
+  "email_confirmation_required": true,
+  "production_activation": false,
+  "pending": ["Confirm production redirect URLs", "Configure Portuguese templates", "Configure and verify SMTP", "Run real email and device checklist"]
+}

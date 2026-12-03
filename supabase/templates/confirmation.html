@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><body>
+  <h2>Confirme seu cadastro na Bússola Financeira</h2>
+  <p>Para concluir seu cadastro e acessar seus registros em outros dispositivos, confirme seu endereço de e-mail.</p>
+  <!-- The app sets RedirectTo to /auth/callback. Token hashes also work on another device. -->
+  <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email">Confirmar meu e-mail</a></p>
+  <p>Se você não solicitou este cadastro, ignore esta mensagem.</p>
+  <p>Não compartilhe o link de confirmação.</p>
+  <p>Equipe Bússola Financeira</p>
+</body></html>

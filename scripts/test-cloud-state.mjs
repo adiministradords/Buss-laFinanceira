@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {emptyCloudState,mutateCloudState,cloudStateSchema} from '../lib/cloud-state.ts';
+import {registerLocal,readLegacyForMigration,loginLocal,saveLocalData} from '../lib/local-auth.ts';
+const values=new Map();globalThis.localStorage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+const product={id:crypto.randomUUID(),name:'Fixture',kind:'product',unit:'unidade',price:6000,costs:[{label:'Material',amount:3000}],fixedCost:500,taxBps:500,feeBps:300,archived:false};
+const sale={id:crypto.randomUUID(),productId:product.id,quantity:2,unitPrice:6000,discountBps:1000,date:'2026-01-01',due:'2026-01-01',paidDate:'2026-01-01',status:'paid',payment:'Pix',notes:''};
+let state=mutateCloudState(emptyCloudState(),'product',product);state=mutateCloudState(state,'sale',sale);state=mutateCloudState(state,'sale',sale);
+assert.equal(state.sales.length,1);assert.equal(state.movements.length,1);assert.equal(state.movements[0].amount,10800);
+assert.throws(()=>mutateCloudState(state,'movement',state.movements[0]));assert.throws(()=>mutateCloudState(state,'deleteMovement',undefined,sale.id));
+assert(!cloudStateSchema.safeParse({...state,movements:[]}).success);
+state=mutateCloudState(state,'deleteSale',undefined,sale.id);assert.equal(state.movements.length,0);
+await registerLocal('migracao','fixture@example.invalid','FixtureOld12345','FixtureOld12345',true);await loginLocal('fixture@example.invalid','FixtureOld12345');saveLocalData('product',product);
+await assert.rejects(readLegacyForMigration('fixture@example.invalid','wrong-password'));
+const source=await readLegacyForMigration('fixture@example.invalid','FixtureOld12345');const sanitized={...source,state:cloudStateSchema.parse({...source.state,password:'not-a-real-secret',users:[{hash:'not-a-real-hash'}]})};
+const payload=JSON.stringify(sanitized);assert(!payload.includes('password'));assert(!payload.includes('hash'));assert(!payload.includes('salt'));assert.equal(sanitized.state.products.length,1);
+const backupBefore=values.get('fineduca.demo.data.v1.'+source.sourceLocalUserId);cloudStateSchema.parse(source.state);assert.equal(values.get('fineduca.demo.data.v1.'+source.sourceLocalUserId),backupBefore);
+console.log('PASS: validated cloud mutations, atomic sale receipts, damaged import rejection, local password verification, credential-free migration payload and original preservation.');

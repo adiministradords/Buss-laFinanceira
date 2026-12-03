@@ -1,0 +1,1 @@
+export default function Brand({href='/login',className=''}:{href?:string;className?:string}){return <a className={'brand '+className} href={href} aria-label="Bússola Financeira — início"><img className="brand-logo" src="/bussola.png" alt="" width="44" height="44"/><span className="brand-wordmark"><span>Bússola</span><span>Financeira</span></span></a>}

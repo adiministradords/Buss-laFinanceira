@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {saleExplanation,priceExplanation,analysisExplanation,ledgerExplanations,financeExplanation,progressExplanation} from '../lib/explanations.ts';
+import {analyzeSale} from '../lib/catalog.ts';
+const p={id:crypto.randomUUID(),name:'Teste',kind:'product',unit:'unidade',costs:[{label:'Material',amount:4000}],fixedCost:500,price:10000,taxBps:1000,feeBps:0,archived:false};
+const a=analyzeSale(p,10000,2,1000);assert.equal(a.profit,7200);assert.equal(a.margin,40);
+const text=saleExplanation(p,10000,2,1000).steps.join(' ');assert.match(text,/72,00/);assert.match(text,/40%/);assert.match(text,/200,00/);assert.match(text,/20,00/);
+assert.match(analysisExplanation(analyzeSale(p,0)).steps.join(' '),/Sem receita/);
+assert.match(priceExplanation({...p,costs:[{label:'Material',amount:6000}],fixedCost:0},3000).steps.join(' '),/100,00/);
+const row={id:crypto.randomUUID(),description:'Venda',amount:10000,type:'income',nature:'operating',category:'Vendas',date:'2026-01-01',due:'2026-01-01',paidDate:'2026-01-01',status:'paid',payment:'Pix',kind:'variable',notes:''};const ledger=ledgerExplanations([row,{...row,id:crypto.randomUUID(),description:'Aporte',nature:'capital',amount:5000}],2000,'2026-01');assert.match(ledger.income.steps.join(' '),/100,00/);assert.doesNotMatch(ledger.income.steps.join(' '),/Aporte/);assert.match(ledger.balance.steps.join(' '),/170,00/);
+assert.match(financeExplanation('payment',200,0,2,'annual','R$ 100,00 / mês').steps.join(' '),/Sem juros/);assert.match(progressExplanation(25000,20000).steps.join(' '),/125%/);
+console.log('PASS: explanations match sale discounts, margin, no revenue, target price, cash versus competence, zero interest and goals above 100%.');
